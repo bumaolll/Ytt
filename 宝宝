@@ -1,0 +1,901 @@
+local LocalPlayer = game:GetService("Players").LocalPlayer
+local PlayerGui = LocalPlayer.PlayerGui
+
+local OverlayGui = Instance.new("ScreenGui")
+OverlayGui.Name = "Yttrium_Overlay"
+OverlayGui.ResetOnSpawn = false
+OverlayGui.IgnoreGuiInset = true
+OverlayGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+if PlayerGui:FindFirstChild("Yttrium_Overlay") then
+    PlayerGui.Yttrium_Overlay:Destroy()
+end
+OverlayGui.Parent = PlayerGui
+
+local Theme = {
+    Background = Color3.fromRGB(20, 20, 20),
+    TextTitle = Color3.fromRGB(255, 255, 255)
+}
+
+local TopBar = Instance.new("Frame")
+TopBar.AnchorPoint = Vector2.new(1, 0)
+TopBar.Size = UDim2.new(0, 240, 0, 30)
+TopBar.Position = UDim2.new(1, -10, 0, 40)
+TopBar.BackgroundColor3 = Theme.Background
+TopBar.BorderSizePixel = 0
+TopBar.Parent = OverlayGui
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 6)
+UICorner.Parent = TopBar
+
+local TopStroke = Instance.new("UIStroke")
+TopStroke.Color = Color3.fromRGB(0, 255, 255)
+TopStroke.Thickness = 1
+TopStroke.Parent = TopBar
+
+local InfoLabel = Instance.new("TextLabel")
+InfoLabel.Size = UDim2.new(1, 0, 1, 0)
+InfoLabel.BackgroundTransparency = 1
+InfoLabel.TextColor3 = Theme.TextTitle
+InfoLabel.Font = Enum.Font.Code
+InfoLabel.TextSize = 12
+InfoLabel.Parent = TopBar
+
+local dragging, dragInput, dragStart, startPos
+
+TopBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = TopBar.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+TopBar.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        TopBar.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+task.spawn(function()
+    while OverlayGui.Parent do
+        local fps = math.floor(workspace:GetRealPhysicsFPS())
+        local ping = 0
+        pcall(function()
+            local pingStr = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValueString()
+            ping = math.floor(tonumber(pingStr:match("%d+")) or 0)
+        end)
+        InfoLabel.Text = string.format("Yttrium | 帧率: %d | 延迟: %dms", fps, ping)
+        task.wait(1)
+    end
+end)
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local LocalPlayer = Players.LocalPlayer
+
+local Character = LocalPlayer.Character
+local Humanoid = Character and Character:FindFirstChildOfClass("Humanoid")
+local HumanoidRootPart = Character and Character:FindFirstChild("HumanoidRootPart")
+
+LocalPlayer.CharacterAdded:Connect(function(char)
+    Character = char
+    HumanoidRootPart = char:WaitForChild("HumanoidRootPart")
+    Humanoid = char:WaitForChild("Humanoid")
+end)
+
+local WindUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/MillJackson832/-/refs/heads/main/Wind%20Ui.txt"))()
+local Window = WindUI:CreateWindow({
+    Title = "Yttrium Hub",
+    Author = "俄亥俄州",
+    Folder = "V3",
+    Size = UDim2.fromOffset(200, 395),
+    Transparent = true,
+    Theme = "Light",
+    User = {
+        Enabled = false,
+        Callback = function() print("clicked") end,
+        Anonymous = false
+    },
+    SideBarWidth = 135,
+    ScrollBarEnabled = true,
+    Background = "video:https://raw.githubusercontent.com/MillJackson832/_/refs/heads/main/Video_1774513461181_838.mp4",---背景
+    BackgroundImageTransparency = 0.4, --透明度
+})
+
+Window:EditOpenButton({
+    Title = "<font color='#FFFFFF'>Y</font><font color='#7FFFFF'>t</font><font color='#33FFFF'>t</font><font color='#00FFFF'>r</font><font color='#0099FF'>i</font><font color='#0033FF'>u</font><font color='#0000FF'>m</font>", --最小化按钮文字显示
+    Icon = "https://raw.githubusercontent.com/122525a/Xiang/refs/heads/main/Image_1772856235446_755.jpg", --最小化按钮图标
+    CornerRadius = UDim.new(0,16),
+    StrokeThickness = 2.35,
+    Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromHex("00FFFF")),
+        ColorSequenceKeypoint.new(0.5, Color3.fromHex("FFFFFF")),
+        ColorSequenceKeypoint.new(1, Color3.fromHex("1E90FF"))
+    }),
+    Draggable = true
+})
+local Tabs = {}
+
+Tabs.MainSection = Window:Section({
+    Title = "俄亥俄州",
+    Opened = true,
+})
+
+Tabs.AuraTab        = Tabs.MainSection:Tab({ Title = "杀戮",     Icon = "sword" })
+Tabs.MoneyTab       = Tabs.MainSection:Tab({ Title = "刷钱",  Icon = "wallet" })
+Tabs.BypassTab      = Tabs.MainSection:Tab({ Title = "绕过",  Icon = "crown" })
+Tabs.ProTab         = Tabs.MainSection:Tab({ Title = "防护",  Icon = "key" })
+Tabs.PlayerTab      = Tabs.MainSection:Tab({ Title = "人物",  Icon = "user" })
+Tabs.MMMTab         = Tabs.MainSection:Tab({ Title = "实体美化",Icon = "moon" })
+Tabs.MHTab          = Tabs.MainSection:Tab({ Title = "枪械美化",Icon = "phone" })
+Tabs.ACTab          = Tabs.MainSection:Tab({ Title = "活动",Icon = "star" })
+Tabs.FfTab          = Tabs.MainSection:Tab({ Title = "防反",Icon = "shield" })
+Tabs.ByTab          = Tabs.MainSection:Tab({ Title = "ESP",Icon = "eye" })
+Tabs.TeTraXTab          = Tabs.MainSection:Tab({ Title = "TeTraX",Icon = "key" })
+Tabs.ServerTab          = Tabs.MainSection:Tab({ Title = "服务器",Icon = "list" })
+Tabs.LockTab          = Tabs.MainSection:Tab({ Title = "瞄准",Icon = "bot" })
+Tabs.RaybotTab          = Tabs.MainSection:Tab({ Title = "子弹追踪",Icon = "bot" })
+Tabs.ShujuTab          = Tabs.MainSection:Tab({ Title = "数据",Icon = "github" })
+Tabs.MeiTab          = Tabs.MainSection:Tab({ Title = "人物美化",Icon = "github" })
+
+
+Window:SelectTab(1)
+Window:SetToggleKey(Enum.KeyCode.F, true)
+_G.HealthThreshold = 0
+_G.BladeAuraEnabled = false
+
+local AutoArmor = false
+local autokz = false
+local healThread = nil
+local AutoKnockReset = false
+local antiKBEnabled = false
+local sudu = nil
+local Speed = 1
+local jumpConn = nil
+local skinvoid = false
+local autoskin = false
+local skinsec = ""
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Camera = workspace.CurrentCamera
+local LocalPlayer = Players.LocalPlayer
+
+local DrawingCache = {}
+local nametagEnabled = false
+
+local function ClearDrawings()
+    for _, draw in pairs(DrawingCache) do
+        pcall(function() draw:Remove() end)
+    end
+    DrawingCache = {}
+end
+
+local function GetPlayerCash(plr)
+    if not plr:FindFirstChild("stats") then return nil end
+    local money = plr.stats:FindFirstChild("Money")
+    return money and money.Value or nil
+end
+
+local function initAllNametags()
+    RunService.RenderStepped:Connect(function()
+        if not nametagEnabled then return end
+        ClearDrawings()
+
+        for _, plr in pairs(Players:GetPlayers()) do
+            if plr == LocalPlayer or not plr.Character then continue end
+            local head = plr.Character:FindFirstChild("Head")
+            if not head then continue end
+
+            local cash = GetPlayerCash(plr)
+            if cash == nil then continue end
+
+            local pos, onScreen = Camera:WorldToViewportPoint(head.Position + Vector3.new(0, 1, 0))
+            if not onScreen then continue end
+
+            local text = Drawing.new("Text")
+            text.Text = plr.Name .. " | $" .. cash
+            text.Position = Vector2.new(pos.X, pos.Y - 30)
+            text.Color = Color3.new(1, 1, 0)
+            text.Outline = true
+            text.Size = 16
+            text.Center = true
+            text.Visible = true
+
+            table.insert(DrawingCache, text)
+        end
+    end)
+end
+
+local function clearAllNametags()
+    ClearDrawings()
+    nametagEnabled = false
+end
+
+Tabs.ByTab:Toggle({
+    Title = "玩家金钱透视",
+    Default = false,
+    Callback = function(Value)
+        nametagEnabled = Value
+        if Value then
+            initAllNametags()
+        else
+            clearAllNametags()
+        end
+    end
+})
+local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local Camera = Workspace.CurrentCamera
+
+local DrawingCache = {}
+local itemESPEnabled = false
+local renderConnection = nil
+
+local function ClearDraw()
+    for _, d in pairs(DrawingCache) do
+        pcall(function() d:Remove() end)
+    end
+    DrawingCache = {}
+end
+
+local function GetAllPickupItems()
+    local items = {}
+    local itemFolder = Workspace:FindFirstChild("Game")
+        and Workspace.Game:FindFirstChild("Entities")
+        and Workspace.Game.Entities:FindFirstChild("ItemPickup")
+
+    if not itemFolder then return items end
+
+    for _, obj in pairs(itemFolder:GetChildren()) do
+        local part = obj.PrimaryPart or obj:FindFirstChildOfClass("Part")
+        if part then
+            local realName = obj:GetAttribute("itemName") or obj.Name
+            table.insert(items, {
+                obj = obj,
+                part = part,
+                name = realName
+            })
+        end
+    end
+    return items
+end
+
+local function initAllItemESP()
+    if renderConnection then renderConnection:Disconnect() end
+    renderConnection = RunService.RenderStepped:Connect(function()
+        if not itemESPEnabled then return end
+        ClearDraw()
+
+        local items = GetAllPickupItems()
+        for _, item in pairs(items) do
+            local part = item.part
+            local name = item.name
+            local pos = part.Position
+
+            local screen, onScreen = Camera:WorldToViewportPoint(pos)
+            if not onScreen then continue end
+
+            local text = Drawing.new("Text")
+            text.Text = string.format("[%s] 距离: %.1f", name, (Camera.CFrame.Position - pos).Magnitude)
+            text.Size = 16
+            text.Center = true
+            text.Color = Color3.new(0, 1, 1)
+            text.Outline = true
+            text.Position = Vector2.new(screen.X, screen.Y - 20)
+            text.Visible = true
+
+            local dot = Drawing.new("Circle")
+            dot.Position = Vector2.new(screen.X, screen.Y)
+            dot.Radius = 4
+            dot.Color = Color3.new(1, 0, 0)
+            dot.Filled = true
+            dot.Visible = true
+
+            table.insert(DrawingCache, text)
+            table.insert(DrawingCache, dot)
+        end
+    end)
+end
+
+local function clearAllItemESP()
+    ClearDraw()
+    if renderConnection then
+        renderConnection:Disconnect()
+        renderConnection = nil
+    end
+    itemESPEnabled = false
+end
+
+Tabs.ByTab:Toggle({
+    Title = "物品透视",
+    Default = false,
+    Callback = function(Value)
+        itemESPEnabled = Value
+        if Value then
+            initAllItemESP()
+        else
+            clearAllItemESP()
+        end
+    end
+})
+local MoneyPrinterESP = false
+local espCache = {}
+
+game.RunService.RenderStepped:Connect(function()
+    if not MoneyPrinterESP then return end
+
+    local drop = game.Workspace:FindFirstChild("Game", true)
+    if not drop then return end
+
+    for _, obj in pairs(drop:GetDescendants()) do
+        if obj:IsA("Model") and obj.Name == "Money Printer" then
+            if not espCache[obj] then
+                local highlight = Instance.new("Highlight")
+                highlight.Name = "ESP_Highlight"
+                highlight.FillColor = Color3.fromRGB(0,255,0)
+                highlight.OutlineColor = Color3.fromRGB(0,255,0)
+                highlight.FillTransparency = 0.3
+                highlight.OutlineTransparency = 0
+                highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                highlight.Adornee = obj
+                highlight.Parent = obj
+
+                local bill = Instance.new("BillboardGui")
+                bill.Name = "ESP_Billboard"
+                bill.AlwaysOnTop = true
+                bill.Size = UDim2.new(0,160,0,50)
+                bill.StudsOffset = Vector3.new(0,3,0)
+                bill.Adornee = obj.PrimaryPart or obj
+                bill.Parent = obj
+
+                local text = Instance.new("TextLabel")
+                text.Size = UDim2.new(1,0,1,0)
+                text.BackgroundTransparency = 1
+                text.TextColor3 = Color3.fromRGB(0,255,0)
+                text.TextSize = 16
+                text.TextStrokeColor3 = Color3.new(0,0,0)
+                text.TextStrokeTransparency = 0
+                text.Text = "印钞机\n距离: ? 米"
+                text.Parent = bill
+
+                espCache[obj] = {
+                    highlight = highlight,
+                    bill = bill,
+                    text = text
+                }
+            end
+
+            local hrp = game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            if hrp and obj.PrimaryPart then
+                local dist = math.floor((hrp.Position - obj.PrimaryPart.Position).Magnitude)
+                espCache[obj].text.Text = "印钞机\n距离: "..dist.." 米"
+            end
+        end
+    end
+
+    for obj, data in pairs(espCache) do
+        if not obj or not obj:IsDescendantOf(workspace) or obj.Name ~= "Money Printer" then
+            data.highlight:Destroy()
+            data.bill:Destroy()
+            espCache[obj] = nil
+        end
+    end
+end)
+
+Tabs.ByTab:Toggle({
+    Title = "印钞机透视",
+    Default = false,
+    Callback = function(Value)
+        MoneyPrinterESP = Value
+        if not Value then
+            for _, d in pairs(espCache) do
+                d.highlight:Destroy()
+                d.bill:Destroy()
+            end
+            table.clear(espCache)
+        end
+    end
+})
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+local itemESPEnabled = false
+local espCache = {}
+
+local TEXT_COLOR = Color3.fromRGB(255, 215, 0)
+local HIGHLIGHT_COLOR = Color3.fromRGB(255, 215, 0)
+local HIGHLIGHT_TRANSPARENCY = 0.3
+
+local function CreateESP(obj)
+    if espCache[obj] then return end
+
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "DailyPrinterHighlight"
+    highlight.FillColor = HIGHLIGHT_COLOR
+    highlight.OutlineColor = HIGHLIGHT_COLOR
+    highlight.FillTransparency = HIGHLIGHT_TRANSPARENCY
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = obj
+    highlight.Parent = obj
+
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "DailyPrinterESPText"
+    billboard.AlwaysOnTop = true
+    billboard.Size = UDim2.new(0, 160, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.Adornee = obj.PrimaryPart or obj
+    billboard.Parent = obj
+
+    local text = Instance.new("TextLabel")
+    text.Size = UDim2.new(1, 0, 1, 0)
+    text.BackgroundTransparency = 1
+    text.TextColor3 = TEXT_COLOR
+    text.TextSize = 16
+    text.TextStrokeColor3 = Color3.new(0,0,0)
+    text.TextStrokeTransparency = 0
+    text.Text = "每日印钞机\ 快来抢-"
+    text.Parent = billboard
+
+    espCache[obj] = {
+        highlight = highlight,
+        billboard = billboard,
+        text = text
+    }
+end
+
+local function UpdateESP()
+    if not itemESPEnabled then return end
+
+    local dropFolder = Workspace:FindFirstChild("Game")
+    if dropFolder then
+        dropFolder = dropFolder:FindFirstChild("Local")
+        if dropFolder then
+            dropFolder = dropFolder:FindFirstChild("droppables")
+        end
+    end
+    if not dropFolder then return end
+
+    for _, obj in pairs(dropFolder:GetChildren()) do
+        if obj.Name == "Daily Printer" and obj:IsA("Model") then
+            CreateESP(obj)
+
+            local char = LocalPlayer.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            local dist = "?"
+
+            if hrp and obj.PrimaryPart then
+                dist = math.floor((hrp.Position - obj.PrimaryPart.Position).Magnitude)
+            end
+
+            espCache[obj].text.Text = "每日印钞机\n距离: " .. dist .. " 米"
+        end
+    end
+
+    for obj, data in pairs(espCache) do
+        if not obj or not obj:IsDescendantOf(Workspace) or obj.Name ~= "Daily Printer" then
+            data.highlight:Destroy()
+            data.billboard:Destroy()
+            espCache[obj] = nil
+        end
+    end
+end
+
+local function initAllItemESP()
+    RunService.RenderStepped:Connect(UpdateESP)
+end
+
+local function clearAllItemESP()
+    for obj, data in pairs(espCache) do
+        if data.highlight then data.highlight:Destroy() end
+        if data.billboard then data.billboard:Destroy() end
+    end
+    table.clear(espCache)
+end
+
+Tabs.ByTab:Toggle({
+    Title = "每日印钞机透视",
+    Default = false,
+    Callback = function(Value)
+        itemESPEnabled = Value
+        if Value then
+            initAllItemESP()
+        else
+            clearAllItemESP()
+        end
+    end
+})
+
+local plrs = game:GetService("Players")
+local rs = game:GetService("ReplicatedStorage")
+local runService = game:GetService("RunService")
+local starterGui = game:GetService("StarterGui")
+local lp = plrs.LocalPlayer
+local dvv = require(rs.devv)
+local sig = dvv.load("Signal")
+local guid = dvv.load("GUID")
+local inv = dvv.load("v3item").inventory
+local dartOn = false
+local dartCachedHitId = nil
+local dartCurrentTarget = nil
+local dartHeartConnections = {}
+local dartNinjaStarBuyThread = nil
+local targetDropdown = nil
+local teleportLoopConn = nil
+local teleportEnabled = false
+getgenv().TrailColors = {
+    StartColor = Color3.fromRGB(0, 255, 255),
+    MiddleColor1 = Color3.fromRGB(173, 216, 230),
+    MiddleColor2 = Color3.fromRGB(255, 255, 255),
+    EndColor = Color3.fromRGB(30, 144, 255)
+}
+getgenv().AuraConfig = {
+    SelectedTarget = "all",
+    LockAttack = false,
+    ShieldCheck = true
+}
+local function robloxNotify(title, text, duration)
+    pcall(function()
+        starterGui:SetCore("SendNotification", {
+            Title = title,
+            Text = text,
+            Duration = duration or 3
+        })
+    end)
+end
+local function hasShieldProtection(player)
+    if not player or not player.Character then return false end
+    local humanoid = player.Character:FindFirstChild("Humanoid")
+    if not humanoid or humanoid.Health <= 0 then return false end
+    for _, desc in pairs(player.Character:GetDescendants()) do
+        if desc:IsA("ForceField") or desc.Name:lower():find("shield") then
+            return true
+        end
+    end
+    return false
+end
+local function getFilteredTargets()
+    local targets = {}
+    local validPlayers = {}
+    for _, p in ipairs(plrs:GetPlayers()) do
+        if p ~= lp and p.Character and p.Character:FindFirstChild("Humanoid") and p.Character.Humanoid.Health > 0 then
+            if not getgenv().AuraConfig.ShieldCheck or (getgenv().AuraConfig.ShieldCheck and not hasShieldProtection(p)) then
+                table.insert(validPlayers, p)
+            end
+        end
+    end
+    if getgenv().AuraConfig.LockAttack and getgenv().AuraConfig.SelectedTarget ~= "all" then
+        for _, p in ipairs(validPlayers) do
+            if p.Name == getgenv().AuraConfig.SelectedTarget then
+                table.insert(targets, p)
+                break
+            end
+        end
+    else
+        targets = validPlayers
+    end
+    return targets
+end
+local function generatePlayerList()
+    local list = {"all"}
+    for _, p in ipairs(plrs:GetPlayers()) do
+        if p ~= lp then table.insert(list, p.Name) end
+    end
+    return list
+end
+local function refreshTargetDropdown()
+    if targetDropdown then
+        local newList = generatePlayerList()
+        targetDropdown.Values = newList
+        if not table.find(newList, getgenv().AuraConfig.SelectedTarget) then
+            getgenv().AuraConfig.SelectedTarget = "all"
+            targetDropdown.Value = "all"
+        end
+    end
+end
+local function createBeautifulTrail(origin, targetPos)
+    local trailContainer = Instance.new("Folder")
+    trailContainer.Name = "MagicTrail"
+    trailContainer.Parent = workspace
+    local midPoint = (origin + targetPos) / 2
+    local direction = (targetPos - origin).Unit
+    local perpendicular = Vector3.new(-direction.Z, direction.Y, direction.X) * 3
+    local controlPoint = midPoint + perpendicular + Vector3.new(0, math.random(-3, 3), 0)
+    local function createBezierCurve(p0, p1, p2, t)
+        return (1 - t)^2 * p0 + 2 * (1 - t) * t * p1 + t^2 * p2
+    end
+    local curvePoints = {}
+    local numSegments = 20
+    for i = 0, numSegments do
+        local t = i / numSegments
+        local point = createBezierCurve(origin, controlPoint, targetPos, t)
+        table.insert(curvePoints, point)
+    end
+    for i = 1, #curvePoints - 1 do
+        local startPoint = curvePoints[i]
+        local endPoint = curvePoints[i + 1]
+        local distance = (endPoint - startPoint).Magnitude
+        local beamPart = Instance.new("Part")
+        beamPart.Size = Vector3.new(0.15, 0.15, distance)
+        beamPart.Anchored = true
+        beamPart.CanCollide = false
+        beamPart.Material = Enum.Material.Neon
+        beamPart.Transparency = 0.3
+        beamPart.CFrame = CFrame.new(startPoint, endPoint) * CFrame.new(0, 0, -distance / 2)
+        beamPart.Parent = trailContainer
+        local t = i / (#curvePoints - 1)
+        local color
+        if t < 0.3 then
+            color = getgenv().TrailColors.StartColor or Color3.fromRGB(200, 180, 255)
+        elseif t < 0.6 then
+            color = getgenv().TrailColors.MiddleColor1 or Color3.fromRGB(180, 150, 240)
+        elseif t < 0.9 then
+            color = getgenv().TrailColors.MiddleColor2 or Color3.fromRGB(160, 130, 230)
+        else
+            color = getgenv().TrailColors.EndColor or Color3.fromRGB(140, 100, 220)
+        end
+        beamPart.Color = color
+        local pointLight = Instance.new("PointLight")
+        pointLight.Brightness = 5
+        pointLight.Range = 3
+        pointLight.Color = color
+        pointLight.Parent = beamPart
+        local particles = Instance.new("ParticleEmitter")
+        particles.Size = NumberSequence.new(0.1, 0.3)
+        particles.Transparency = NumberSequence.new(0.3, 0.8)
+        particles.Lifetime = NumberRange.new(0.5, 1)
+        particles.Rate = 50
+        particles.Speed = NumberRange.new(1, 2)
+        particles.VelocitySpread = 180
+        particles.Color = ColorSequence.new(color)
+        particles.Parent = beamPart
+    end
+    task.delay(1.5, function()
+        if trailContainer and trailContainer.Parent then
+            trailContainer:Destroy()
+        end
+    end)
+    return trailContainer
+end
+local function dartCleanupConnections()
+    for _, conn in ipairs(dartHeartConnections) do
+        if conn then conn:Disconnect() end
+    end
+    dartHeartConnections = {}
+    if teleportLoopConn then
+        teleportLoopConn:Disconnect()
+        teleportLoopConn = nil
+    end
+end
+local function dartEquipNinjaStar()
+    local itm = inv.getItems and inv.getItems() or inv.items or {}
+    for _, v in next, itm do
+        if v.name == "Ninja Star" then
+            sig.FireServer("equip", v.guid)
+            return v.guid
+        end
+    end
+    return nil
+end
+local function dartInitThrow()
+    local sg = dartEquipNinjaStar()
+    if not sg then return end
+    local c = lp.Character
+    if not c then return end
+    local rh = c:FindFirstChild("RightHand")
+    local hrp = c:FindFirstChild("HumanoidRootPart")
+    if not rh or not hrp then return end
+    local mp = rh.Position + Vector3.new(0, 0.5, 0)
+    local tp = mp + Vector3.new(50, 0, 0)
+    local vel = (tp - mp).Unit * 150
+    createBeautifulTrail(mp, tp)
+    local ok, r1, hid = pcall(function()
+        return sig.InvokeServer("throwSticky", guid(), "Ninja Star", sg, vel, tp)
+    end)
+    if ok and r1 and hid then
+        dartCachedHitId = hid
+    end
+end
+local function dartFindValidTarget()
+    local targets = getFilteredTargets()
+    if #targets == 0 then return nil end
+    local closest = nil
+    local minDist = math.huge
+    local myPos = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") and lp.Character.HumanoidRootPart.Position
+    if not myPos then return nil end
+    for _, player in ipairs(targets) do
+        local char = player.Character
+        local head = char:FindFirstChild("Head")
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        if head and hrp then
+            local dist = (hrp.Position - myPos).Magnitude
+            if dist < minDist and dist <= 50 then
+                minDist = dist
+                closest = {player = player, head = head}
+            end
+        end
+    end
+    return closest
+end
+local function dartRapidThrowAttack()
+    if not dartOn or not dartCachedHitId then return end
+    local targetData = dartFindValidTarget()
+    if not targetData then return end
+    local head = targetData.head
+    local tp = head.Position
+    local wcf = CFrame.new(tp, tp + Vector3.new(0, 1, 0))
+    local rcf = CFrame.new(0, 0, 0)
+    local c = lp.Character
+    if c and c:FindFirstChild("RightHand") then
+        local rh = c:FindFirstChild("RightHand")
+        createBeautifulTrail(rh.Position, tp)
+    end
+    for i = 1, 15 do
+        sig.InvokeServer("hitSticky", dartCachedHitId, head, rcf, wcf)
+    end
+end
+local function getRandomValidTarget()
+    local validTargets = getFilteredTargets()
+    if #validTargets == 0 then return nil end
+    return validTargets[math.random(1, #validTargets)]
+end
+local function dartFastTeleport()
+    local char = lp.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not char or not hrp then
+        robloxNotify("传送失败", "自身角色未加载", 3)
+        return
+    end
+    local validTargets = getFilteredTargets()
+    if #validTargets == 0 then
+        robloxNotify("传送失败", "无有效传送目标（全带护盾/无玩家）", 3)
+        dartCurrentTarget = nil
+        return
+    end
+    if getgenv().AuraConfig.SelectedTarget ~= "all" then
+        dartCurrentTarget = nil
+        for _, p in ipairs(validTargets) do
+            if p.Name == getgenv().AuraConfig.SelectedTarget then
+                dartCurrentTarget = p
+                break
+            end
+        end
+        if not dartCurrentTarget then
+            robloxNotify("传送失败", "选中目标无效，自动切换随机目标", 3)
+            dartCurrentTarget = getRandomValidTarget()
+        end
+    else
+        if not dartCurrentTarget or hasShieldProtection(dartCurrentTarget) or not dartCurrentTarget.Character or not dartCurrentTarget.Character:FindFirstChild("HumanoidRootPart") or dartCurrentTarget.Character.Humanoid.Health <= 0 then
+            dartCurrentTarget = getRandomValidTarget()
+        end
+    end
+    if not dartCurrentTarget then
+        robloxNotify("传送失败", "无可用目标", 3)
+        return
+    end
+    local targetChar = dartCurrentTarget.Character
+    if not targetChar then
+        robloxNotify("传送失败", "目标未加载", 3)
+        dartCurrentTarget = nil
+        return
+    end
+    local targetHrp = targetChar:FindFirstChild("HumanoidRootPart")
+    if not targetHrp then
+        robloxNotify("传送失败", "根部件加载失败", 3)
+        dartCurrentTarget = nil
+        return
+    end
+    local targetHum = targetChar:FindFirstChild("Humanoid")
+    if not targetHum or targetHum.Health <= 0 then
+        robloxNotify("传送失败", "目标生命值为0", 3)
+        dartCurrentTarget = nil
+        return
+    end
+    if getgenv().AuraConfig.ShieldCheck and hasShieldProtection(dartCurrentTarget) then
+        robloxNotify("传送失败", "目标拥有护盾", 3)
+        dartCurrentTarget = getRandomValidTarget()
+        return
+    end
+    hrp.CFrame = targetHrp.CFrame * CFrame.new(0, 0, 1.5)
+end
+local function startTeleportLoop()
+    if teleportLoopConn then teleportLoopConn:Disconnect() end
+    teleportLoopConn = runService.Heartbeat:Connect(function()
+        if teleportEnabled and dartOn then
+            dartFastTeleport()
+            task.wait(0.3)
+        end
+    end)
+end
+targetDropdown = Tabs.AuraTab:Dropdown({
+    Title = "攻击/传送目标",
+    Values = generatePlayerList(),
+    Value = getgenv().AuraConfig.SelectedTarget,
+    Callback = function(value)
+        getgenv().AuraConfig.SelectedTarget = value
+        dartCurrentTarget = nil
+    end
+})
+Tabs.AuraTab:Button({
+    Title = "刷新目标列表",
+    Callback = function()
+        refreshTargetDropdown()
+    end
+})
+Tabs.AuraTab:Toggle({
+    Title = "锁定攻击",
+    Default = getgenv().AuraConfig.LockAttack,
+    Callback = function(state)
+        getgenv().AuraConfig.LockAttack = state
+        dartCurrentTarget = nil
+    end
+})
+Tabs.AuraTab:Toggle({
+    Title = "护盾检测",
+    Default = getgenv().AuraConfig.ShieldCheck,
+    Callback = function(state)
+        getgenv().AuraConfig.ShieldCheck = state
+        dartCurrentTarget = nil
+    end
+})
+Tabs.AuraTab:Toggle({
+    Title = "自动持续传送",
+    Default = false,
+    Callback = function(state)
+        teleportEnabled = state
+        dartCurrentTarget = nil
+        if state and dartOn then
+            startTeleportLoop()
+        else
+            if teleportLoopConn then
+                teleportLoopConn:Disconnect()
+                teleportLoopConn = nil
+            end
+        end
+    end
+})
+Tabs.AuraTab:Toggle({
+    Title = "忍者飞镖光环",
+    Default = false,
+    Callback = function(state)
+        dartOn = state
+        dartCleanupConnections()
+        if state then
+            dartEquipNinjaStar()
+            task.wait(0.1)
+            dartInitThrow()
+            local fastAttackConn = runService.RenderStepped:Connect(function()
+                if not dartOn then return end
+                dartRapidThrowAttack()
+            end)
+            table.insert(dartHeartConnections, fastAttackConn)
+            if teleportEnabled then
+                startTeleportLoop()
+            end
+        end
+    end
+})
+Tabs.AuraTab:Toggle({
+    Title = "自动购买飞镖",
+    Default = false,
+    Callback = function(state)
+        if dartNinjaStarBuyTh
